@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "agy-quota-mirror",
   "name": "agy Quota Mirror",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {
     "name": "yohangwak",
     "url": "https://github.com/yohangwak"
@@ -37,8 +37,7 @@
         "id": "agy-quota",
         "text": "AG –",
         "icon": "gauge",
-        "tooltip": "Antigravity quota",
-        "command": "show"
+        "tooltip": "Antigravity quota"
       }
     ]
   }

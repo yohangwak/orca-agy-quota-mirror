@@ -82,3 +82,12 @@ test('from 80% used the status bar keeps its colour and shows a warning icon', (
   assert.equal(toneFor(80), 'warning')
   assert.equal(toneFor(90), 'danger')
 })
+
+test('the hover text is one line within Orca\'s 256 characters, however long the input', () => {
+  const view = quotaView([real, { ...real, account: `${'x'.repeat(300)}@example.com`, written_at: '2026-11-28T00:55:00Z' }], NOW)
+  const tooltip = statusBarView(view, NOW).tooltip
+  assert.ok(tooltip.length <= 256 && !tooltip.includes('\n'))
+  const broken = statusBarView(quotaView([], NOW, 'p'.repeat(1000)), NOW).tooltip
+  assert.equal(broken.length, 256)
+})
+

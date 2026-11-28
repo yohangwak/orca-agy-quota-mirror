@@ -12,7 +12,7 @@ function mirrorWith(snapshot: object): string {
   return dir
 }
 
-test('updates the status bar item and answers the status bar command', async () => {
+test('updates the status bar item and answers the show command', async () => {
   const resetSoon = new Date(Date.now() + 2 * 3600_000).toISOString()
   process.env.AGY_QUOTA_MIRROR_DIR = mirrorWith({
     written_at: new Date().toISOString(),
@@ -89,4 +89,32 @@ test('with agy installed it writes the wrapper under quota-mirror', async () => 
     process.env.HOME = savedHome
     if (savedDir !== undefined) process.env.AGY_QUOTA_MIRROR_DIR = savedDir
   }
+})
+
+// Orca refuses the whole statusBar.update when the tooltip passes 256 characters, which froze the
+// status bar in 0.1.0. A long address with both pools is the case that did it.
+test('a long account address and both pools still update the status bar', async () => {
+  const at = (hours: number) => new Date(Date.now() + hours * 3600_000).toISOString()
+  process.env.AGY_QUOTA_MIRROR_DIR = mirrorWith({
+    written_at: new Date().toISOString(),
+    account: `${'long.name.'.repeat(6)}@example.com`,
+    plan: 'Google AI Pro',
+    model: 'Gemini 4 Neon (High)',
+    quota: {
+      'gemini-5h': { remaining_fraction: 0.61, reset_time: at(2) },
+      'gemini-weekly': { remaining_fraction: 0.46, reset_time: at(72) },
+      '3p-5h': { remaining_fraction: 0.9, reset_time: at(3) },
+      '3p-weekly': { remaining_fraction: 0.98, reset_time: at(120) }
+    }
+  })
+  const host = mockHost()
+  const worker = await mountWorker(main, { host })
+  // Stop the worker before asserting: a failed assert must not leave its timer running.
+  await worker.deactivate()
+  const updates = host.callsOf('statusBar.update') as { text?: string; tooltip?: string }[]
+  assert.deepEqual(worker.refusals, [])
+  assert.equal(updates.at(-1)?.text, 'AG 5h 39% · 7d 54%')
+  const tooltip = String(updates.at(-1)?.tooltip)
+  assert.ok(tooltip.length <= 256, `tooltip is ${tooltip.length} characters`)
+  assert.ok(!tooltip.includes('\n'))
 })

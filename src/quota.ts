@@ -73,6 +73,9 @@ export type StatusBarView = {
 export const WARNING_PERCENT = 80
 export const URGENT_PERCENT = 90
 
+/** Orca refuses a whole statusBar.update whose tooltip is longer, and shows it on one line. */
+export const TOOLTIP_MAX_LENGTH = 256
+
 const POOLS: readonly { id: PoolId; label: string }[] = [
   { id: 'gemini', label: 'Gemini' },
   { id: '3p', label: 'Claude · GPT' }
@@ -196,10 +199,42 @@ function shortWindow(prefix: string, window: WindowView | null): string | null {
   return `${prefix} ${window.usedPercent}%`
 }
 
+function tooltipPool(pool: PoolView, withResets: boolean, now: number): string {
+  const parts = [pool.fiveHour, pool.weekly]
+    .filter((window): window is WindowView => window !== null)
+    .map((window) => {
+      if (window.state === 'unused') return `${window.label} not started`
+      if (window.state === 'reset') return `${window.label} reset`
+      const reset = withResets ? ` (resets ${clock(window.resetAt as number, now)})` : ''
+      return `${window.label} ${window.usedPercent}%${reset}`
+    })
+  return `${pool.label} ${parts.join(' · ')}`
+}
+
+/** One short line for the hover text: reset times for the pool in use only. The full per-account
+ *  summary stays in the panel and the command. */
+export function tooltipText(view: QuotaView, now: number): string {
+  const current = view.accounts[0]
+  let text: string
+  if (!current) {
+    text = view.problem ?? 'No quota yet. Open the Antigravity quota panel for setup.'
+  } else {
+    const active = current.pools.find((pool) => pool.id === current.activePool) ?? current.pools[0]
+    const others = view.accounts.length - 1
+    text = [
+      tooltipPool(active, true, now),
+      ...current.pools.filter((pool) => pool !== active).map((pool) => tooltipPool(pool, false, now)),
+      `updated ${ago(current.writtenAt, now)}`,
+      ...(others > 0 ? [`${current.account} (+${others} more in the panel)`] : [])
+    ].join(' | ')
+  }
+  return text.length <= TOOLTIP_MAX_LENGTH ? text : `${text.slice(0, TOOLTIP_MAX_LENGTH - 1)}…`
+}
+
 export function statusBarView(view: QuotaView, now: number): StatusBarView {
   const current = view.accounts[0]
   if (!current) {
-    return { text: 'AG –', tone: 'neutral', icon: 'gauge', tooltip: summaryText(view, now) }
+    return { text: 'AG –', tone: 'neutral', icon: 'gauge', tooltip: tooltipText(view, now) }
   }
   const pool = current.pools.find((candidate) => candidate.id === current.activePool) ?? current.pools[0]
   const parts = [shortWindow('5h', pool.fiveHour), shortWindow('7d', pool.weekly)].filter(Boolean)
@@ -210,6 +245,6 @@ export function statusBarView(view: QuotaView, now: number): StatusBarView {
     text: `AG ${parts.join(' · ')}`,
     tone: 'neutral',
     icon: worst >= WARNING_PERCENT ? 'warning' : 'gauge',
-    tooltip: summaryText(view, now)
+    tooltip: tooltipText(view, now)
   }
 }
