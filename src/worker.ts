@@ -50,8 +50,17 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   // Creates the snapshot folder and writes the wrapper. Retried on each tick until it works, so
   // installing agy after Orca needs no restart. Without the env override, a missing agy folder
   // means agy is not installed: create nothing.
-  async function setup(): Promise<void> {
-    if (ready) return
+  // Concurrent callers (the first refresh, a panel request, the tick) share one attempt.
+  let setupRun: Promise<void> | null = null
+  function setup(): Promise<void> {
+    if (ready) return Promise.resolve()
+    setupRun ??= trySetup().finally(() => {
+      setupRun = null
+    })
+    return setupRun
+  }
+
+  async function trySetup(): Promise<void> {
     if (!process.env.AGY_QUOTA_MIRROR_DIR && !existsSync(join(homedir(), '.gemini', 'antigravity-cli'))) {
       setupProblem = AGY_DIR_MISSING
       return
