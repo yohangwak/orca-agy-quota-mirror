@@ -5,6 +5,7 @@ import {
   Badge,
   Callout,
   Card,
+  Code,
   EmptyState,
   Heading,
   plugin,
@@ -31,10 +32,10 @@ function WindowRow(props: { window: WindowView | null; now: number }) {
   if (!window) return null
   const note =
     window.state === 'unused'
-      ? '아직 시작 안 함'
+      ? 'not started'
       : window.state === 'reset'
-        ? '재설정됨'
-        : `${clock(window.resetAt as number, now)} 재설정`
+        ? 'reset'
+        : `resets ${clock(window.resetAt as number, now)}`
   return (
     <Stack gap="xs">
       <Row justify="between">
@@ -46,7 +47,7 @@ function WindowRow(props: { window: WindowView | null; now: number }) {
           <Badge tone={window.tone}>{`${window.usedPercent}%`}</Badge>
         </Row>
       </Row>
-      <Progress label={`${window.label} 사용률`} labelHidden value={window.usedPercent} />
+      <Progress label={`${window.label} used`} labelHidden value={window.usedPercent} />
     </Stack>
   )
 }
@@ -57,7 +58,7 @@ function Pool(props: { pool: PoolView; active: boolean; now: number }) {
     <Stack gap="sm">
       <Row gap="xs">
         <Text weight="semibold">{pool.label}</Text>
-        {active ? <Badge tone="accent">현재 모델</Badge> : null}
+        {active ? <Badge tone="accent">Current model</Badge> : null}
       </Row>
       <WindowRow window={pool.fiveHour} now={now} />
       <WindowRow window={pool.weekly} now={now} />
@@ -67,7 +68,7 @@ function Pool(props: { pool: PoolView; active: boolean; now: number }) {
 
 function Account(props: { account: AccountView; now: number }) {
   const { account, now } = props
-  const description = [account.plan, account.model, `${ago(account.writtenAt, now)} 값`].filter(Boolean).join(' · ')
+  const description = [account.plan, account.model, `updated ${ago(account.writtenAt, now)}`].filter(Boolean).join(' · ')
   return (
     <Card title={account.account} description={description}>
       <Stack gap="md">
@@ -81,25 +82,30 @@ function Account(props: { account: AccountView; now: number }) {
 
 export default function Panel() {
   const current = read(state)
-  if (current === null) return <Text muted>불러오는 중…</Text>
+  if (current === null) return <Text muted>Loading…</Text>
   const { view, now } = current
   if (view.accounts.length === 0) {
     return (
       <EmptyState
         icon="gauge"
-        title="아직 받은 한도가 없습니다"
-        description="agy를 터미널에서 한 번 열면 agy 상태줄이 한도를 넘겨 주고, 여기에 채워집니다. 이 플러그인은 agy를 대신 실행하지 않습니다."
-      />
+        title="No quota yet"
+        description={
+          view.problem ??
+          "Set agy's status line command (statusLine.command in ~/.gemini/antigravity-cli/settings.json) to the path below, then open agy in a terminal once. This plugin never runs agy and makes no network request."
+        }
+      >
+        {view.problem === null && view.wrapperPath !== null ? <Code block>{view.wrapperPath}</Code> : null}
+      </EmptyState>
     )
   }
   return (
     <Stack gap="md">
-      <Heading level={2}>Antigravity 한도</Heading>
+      <Heading level={2}>Antigravity quota</Heading>
       {view.accounts.map((account) => (
         <Account account={account} now={now} />
       ))}
       <Callout tone="neutral" icon="info">
-        agy를 터미널에서 쓰는 동안 그 상태줄이 받은 값입니다. 그 뒤에 Antigravity 앱이나 다른 맥에서 쓴 양은 빠져 있고, 재설정 시각이 지난 칸은 0%로 보입니다.
+        These are the values agy's status line received while you used agy in a terminal. Usage in the Antigravity app or on other computers since then is not included, and a window whose reset time has passed shows 0%.
       </Callout>
     </Stack>
   )

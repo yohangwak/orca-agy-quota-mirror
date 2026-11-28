@@ -1,16 +1,18 @@
 // The plugin's worker. Orca keeps it running while the plugin is enabled (it has a status bar
-// item). It only reads the files agy's status line wrapper writes on this computer: it never runs
-// agy and makes no network request.
+// item). It installs the status line wrapper next to the snapshots, then only reads the files the
+// wrapper writes on this computer: it never runs agy and makes no network request.
 import type { OrcaWorkerApi } from 'orca/worker'
-import { watch, type FSWatcher } from 'node:fs'
+import { existsSync, watch, type FSWatcher } from 'node:fs'
 import { mkdir, readdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { quotaView, statusBarView, summaryText, type QuotaView, type Snapshot } from './quota'
+import { installWrapper } from './wrapper'
 import './protocol'
 
 const STATUS_ITEM = 'agy-quota'
 const TICK_MS = 60_000
+const AGY_DIR_MISSING = "agy's folder ~/.gemini/antigravity-cli was not found. Install agy and run it once."
 
 export function mirrorDir(): string {
   return process.env.AGY_QUOTA_MIRROR_DIR || join(homedir(), '.gemini', 'antigravity-cli', 'quota-mirror')
@@ -40,12 +42,47 @@ let watcher: FSWatcher | null = null
 
 export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   const dir = mirrorDir()
-  let view: QuotaView = { accounts: [], problem: null }
+  let view: QuotaView = { accounts: [], problem: null, wrapperPath: null }
+  let wrapperPath: string | null = null
+  let setupProblem: string | null = null
+  let ready = false
+
+  // Creates the snapshot folder and writes the wrapper. Retried on each tick until it works, so
+  // installing agy after Orca needs no restart. Without the env override, a missing agy folder
+  // means agy is not installed: create nothing.
+  async function setup(): Promise<void> {
+    if (ready) return
+    if (!process.env.AGY_QUOTA_MIRROR_DIR && !existsSync(join(homedir(), '.gemini', 'antigravity-cli'))) {
+      setupProblem = AGY_DIR_MISSING
+      return
+    }
+    try {
+      await mkdir(join(dir, 'accounts'), { recursive: true, mode: 0o700 })
+      wrapperPath = await installWrapper(dir)
+      setupProblem = null
+      ready = true
+    } catch (error) {
+      orca.log(`setting up ${dir} failed: ${String(error)}`)
+      setupProblem = `Could not set up ${dir}: ${String(error)}`
+      return
+    }
+    // Snapshots change while agy draws its status line; the minute tick moves ages and resets.
+    try {
+      let pending: ReturnType<typeof setTimeout> | null = null
+      watcher = watch(join(dir, 'accounts'), () => {
+        if (pending) clearTimeout(pending)
+        pending = setTimeout(() => void refresh(), 500)
+      })
+    } catch (error) {
+      orca.log(`watching ${dir} failed, using the minute tick only: ${String(error)}`)
+    }
+  }
 
   async function refresh(): Promise<void> {
+    await setup()
     const { snapshots, problem } = await readSnapshots(dir)
     const now = Date.now()
-    view = quotaView(snapshots, now, problem)
+    view = quotaView(snapshots, now, setupProblem ?? problem, wrapperPath)
     const bar = statusBarView(view, now)
     try {
       await orca.host.call('statusBar.update', {
@@ -73,18 +110,6 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   })
 
   await refresh()
-
-  // Snapshots change while agy draws its status line; the minute tick moves ages and resets.
-  try {
-    await mkdir(join(dir, 'accounts'), { recursive: true })
-    let pending: ReturnType<typeof setTimeout> | null = null
-    watcher = watch(join(dir, 'accounts'), () => {
-      if (pending) clearTimeout(pending)
-      pending = setTimeout(() => void refresh(), 500)
-    })
-  } catch (error) {
-    orca.log(`watching ${dir} failed, using the minute tick only: ${String(error)}`)
-  }
   timer = setInterval(() => void refresh(), TICK_MS)
 }
 

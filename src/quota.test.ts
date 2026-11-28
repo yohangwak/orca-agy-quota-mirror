@@ -20,20 +20,20 @@ const real: Snapshot = {
 }
 
 test('reads used percent from remaining_fraction', () => {
-  const window = windowView(real.quota?.['gemini-5h'], '5시간', NOW)
+  const window = windowView(real.quota?.['gemini-5h'], '5h', NOW)
   assert.equal(window?.usedPercent, 39)
   assert.equal(window?.state, 'live')
 })
 
 test('a 1970 reset with a full window is unused, not an error', () => {
-  const window = windowView(real.quota?.['3p-5h'], '5시간', NOW)
+  const window = windowView(real.quota?.['3p-5h'], '5h', NOW)
   assert.equal(window?.state, 'unused')
   assert.equal(window?.usedPercent, 0)
 })
 
 test('a reset time that has passed shows the window as reset', () => {
   const later = Date.parse('2026-11-28T03:00:00Z')
-  const window = windowView(real.quota?.['gemini-5h'], '5시간', later)
+  const window = windowView(real.quota?.['gemini-5h'], '5h', later)
   assert.equal(window?.state, 'reset')
   assert.equal(window?.usedPercent, 0)
 })
@@ -61,7 +61,7 @@ test('keeps the newest snapshot per account and lists accounts newest first', ()
 test('with nothing mirrored yet the summary says how to fill it', () => {
   const view = quotaView([], NOW)
   assert.equal(statusBarView(view, NOW).text, 'AG –')
-  assert.ok(summaryText(view, NOW).includes('agy를 터미널에서'))
+  assert.ok(summaryText(view, NOW).includes('open agy in a terminal'))
 })
 
 test('ignores a malformed snapshot', () => {

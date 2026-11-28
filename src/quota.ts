@@ -53,8 +53,11 @@ export type AccountView = {
 export type QuotaView = {
   /** Most recently written first. */
   accounts: AccountView[]
-  /** Set when the mirror folder could not be read. */
+  /** Set when the mirror folder could not be read or set up. */
   problem: string | null
+  /** Absolute path of the wrapper script agy's statusLine.command must point at; null when the
+   *  worker could not install it. */
+  wrapperPath: string | null
 }
 
 export type StatusBarView = {
@@ -108,15 +111,15 @@ export function accountView(snapshot: Snapshot, now: number): AccountView | null
   const pools = POOLS.map(({ id, label }) => ({
     id,
     label,
-    fiveHour: windowView(quota[`${id}-5h`], '5시간', now),
-    weekly: windowView(quota[`${id}-weekly`], '주간', now)
+    fiveHour: windowView(quota[`${id}-5h`], '5h', now),
+    weekly: windowView(quota[`${id}-weekly`], 'weekly', now)
   })).filter((pool) => pool.fiveHour !== null || pool.weekly !== null)
   if (pools.length === 0) return null
   const model = typeof snapshot.model === 'string' ? snapshot.model : null
   const preferred = poolFor(model)
   const activePool = pools.some((pool) => pool.id === preferred) ? preferred : pools[0].id
   return {
-    account: typeof snapshot.account === 'string' && snapshot.account ? snapshot.account : '알 수 없는 계정',
+    account: typeof snapshot.account === 'string' && snapshot.account ? snapshot.account : 'Unknown account',
     plan: typeof snapshot.plan === 'string' ? snapshot.plan : null,
     model,
     writtenAt,
@@ -125,7 +128,12 @@ export function accountView(snapshot: Snapshot, now: number): AccountView | null
   }
 }
 
-export function quotaView(snapshots: readonly Snapshot[], now: number, problem: string | null = null): QuotaView {
+export function quotaView(
+  snapshots: readonly Snapshot[],
+  now: number,
+  problem: string | null = null,
+  wrapperPath: string | null = null
+): QuotaView {
   const byAccount = new Map<string, AccountView>()
   for (const snapshot of snapshots) {
     const view = accountView(snapshot, now)
@@ -134,16 +142,16 @@ export function quotaView(snapshots: readonly Snapshot[], now: number, problem: 
     if (!previous || previous.writtenAt < view.writtenAt) byAccount.set(view.account, view)
   }
   const accounts = [...byAccount.values()].sort((a, b) => b.writtenAt - a.writtenAt)
-  return { accounts, problem }
+  return { accounts, problem, wrapperPath }
 }
 
 export function ago(from: number, now: number): string {
   const minutes = Math.max(0, Math.floor((now - from) / 60_000))
-  if (minutes < 1) return '방금'
-  if (minutes < 60) return `${minutes}분 전`
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
   const hours = Math.floor(minutes / 60)
-  if (hours < 48) return `${hours}시간 전`
-  return `${Math.floor(hours / 24)}일 전`
+  if (hours < 48) return `${hours} h ago`
+  return `${Math.floor(hours / 24)} d ago`
 }
 
 export function clock(at: number, now: number): string {
@@ -156,24 +164,30 @@ export function clock(at: number, now: number): string {
 
 function windowLine(window: WindowView | null, now: number): string {
   if (!window) return ''
-  if (window.state === 'unused') return `${window.label} 미사용`
-  if (window.state === 'reset') return `${window.label} 재설정됨`
-  return `${window.label} ${window.usedPercent}% (${clock(window.resetAt as number, now)} 재설정)`
+  if (window.state === 'unused') return `${window.label} not started`
+  if (window.state === 'reset') return `${window.label} reset`
+  return `${window.label} ${window.usedPercent}% (resets ${clock(window.resetAt as number, now)})`
+}
+
+/** What to do when nothing has been mirrored yet. */
+export function emptyText(wrapperPath: string | null): string {
+  const target = wrapperPath ? `to ${wrapperPath}` : 'to the wrapper script'
+  return `No quota yet. Set agy's status line command (statusLine.command in ~/.gemini/antigravity-cli/settings.json) ${target}, then open agy in a terminal once.`
 }
 
 export function summaryText(view: QuotaView, now: number): string {
   if (view.accounts.length === 0) {
-    return view.problem ?? '아직 받은 한도가 없습니다. agy를 터미널에서 한 번 열면 채워집니다.'
+    return view.problem ?? emptyText(view.wrapperPath)
   }
   const lines: string[] = []
   for (const account of view.accounts) {
-    lines.push(`${account.account}${account.plan ? ` · ${account.plan}` : ''} — ${ago(account.writtenAt, now)} 값`)
+    lines.push(`${account.account}${account.plan ? ` · ${account.plan}` : ''} — updated ${ago(account.writtenAt, now)}`)
     for (const pool of account.pools) {
       const parts = [windowLine(pool.fiveHour, now), windowLine(pool.weekly, now)].filter(Boolean)
       lines.push(`  ${pool.label}: ${parts.join(' · ')}`)
     }
   }
-  lines.push('출처: agy 터미널 상태줄. 그 뒤에 다른 곳에서 쓴 양은 빠져 있습니다.')
+  lines.push("Source: agy's terminal status line. Usage elsewhere since then is not included.")
   return lines.join('\n')
 }
 
