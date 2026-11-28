@@ -1,25 +1,94 @@
 # agy Quota Mirror
 
-An Orca plugin that shows Antigravity (`agy`) quota in Orca's status bar and a right-sidebar
-panel, after Orca 1.4.280 removed its own Antigravity usage meter.
+An Orca plugin that shows Antigravity (`agy`) CLI quota in Orca's status bar and in a
+right-sidebar panel.
+
+Orca 1.4.280 removed its built-in Antigravity usage meter. Upstream pull request
+[stablyai/orca#51483](https://github.com/stablyai/orca/pull/51483) proposes bringing it back the
+same way this plugin works. If it is merged, uninstall this plugin and use the built-in meter.
 
 It never runs `agy` and makes no network request. `agy` already receives its quota while you use
-it in a terminal and passes it to its status line script. A small wrapper around that script
-copies the quota part to a local file, and the plugin reads that file.
+it in a terminal and pipes it to its status line command. This plugin installs a small wrapper for
+that command, which copies the quota part to a local file; the plugin reads that file.
 
 ```
-agy (terminal) → status line JSON on stdin → agy/statusline-mirror.sh → quota-mirror/accounts/<email>.json
-                                                  └→ your usual statusline.sh (output unchanged)
-Orca plugin worker → watches the folder → status bar item "AG 5h 39% · 7d 54%" + panel
+agy (terminal) -> status line JSON on stdin -> statusline-mirror.sh -> quota-mirror/accounts/<email>.json
+                                                    '-> your own status line command (output unchanged)
+Orca plugin worker -> watches the folder -> status bar item "AG 5h 39% · 7d 54%" + panel
 ```
 
 ## What you see
 
 - **Status bar:** `AG 5h <used>% · 7d <used>%` for the pool your current agy model draws from
-  (Gemini, or Claude · GPT). Plain text like Orca's own usage meters, with a warning icon from 80% used. Hover for every
-  account and pool; press it to show the same summary.
+  (Gemini, or Claude · GPT). Plain text like Orca's own usage meters, with a warning icon from 80%
+  used. Hover for every account and pool; press it to show the same summary.
 - **Panel** (gauge icon in the right sidebar): one card per Google account agy has been signed in
   with, each with both pools' 5-hour and weekly bars and reset times.
+
+## Install
+
+1. Install the plugin from Orca (Settings → Plugins) or from a terminal:
+
+   ```sh
+   orca plugin install yohangwak/orca-agy-quota-mirror
+   ```
+
+   Orca lists the access it asks for. It runs a Node worker with your user's access, as every
+   `trusted-worker` plugin does: review the list and approve it.
+
+2. On start the plugin writes the wrapper script to
+   `~/.gemini/antigravity-cli/quota-mirror/statusline-mirror.sh` (it needs agy's folder
+   `~/.gemini/antigravity-cli` to exist, so install agy and run it once). The panel shows the exact
+   path.
+
+3. Back up agy's settings, then set `statusLine.command` in
+   `~/.gemini/antigravity-cli/settings.json` to the wrapper path:
+
+   ```sh
+   cp -p ~/.gemini/antigravity-cli/settings.json ~/.gemini/antigravity-cli/settings.json.bak
+   ```
+
+   **a) You have no status line command yet:**
+
+   ```json
+   {
+     "statusLine": {
+       "type": "command",
+       "command": "/Users/you/.gemini/antigravity-cli/quota-mirror/statusline-mirror.sh"
+     }
+   }
+   ```
+
+   With no command to hand off to, the wrapper draws agy's own default footer row
+   (`? for shortcuts` on the left, `mode · model · effort` on the right).
+
+   **b) You already have one:** keep it, and put the wrapper path in front of it. Everything after
+   the wrapper path (the old command and its arguments) receives agy's input unchanged and its
+   output is shown as before:
+
+   ```json
+   {
+     "statusLine": {
+       "type": "command",
+       "command": "/Users/you/.gemini/antigravity-cli/quota-mirror/statusline-mirror.sh /Users/you/.gemini/antigravity-cli/statusline.sh"
+     }
+   }
+   ```
+
+   Keep any other keys your `statusLine` object already has. New agy sessions pick up the change,
+   then open agy in a terminal once and the panel fills in.
+
+## Requirements
+
+macOS or Linux, and [`jq`](https://jqlang.org/) on your `PATH` (the wrapper uses it; without it
+nothing is mirrored and the default footer falls back to `? for shortcuts`).
+
+## Privacy
+
+- The wrapper reads only what agy already pipes to its status line command.
+- Snapshots include the account email and plan. They are written only under
+  `~/.gemini/antigravity-cli/quota-mirror/` with owner-only permissions (`0600`).
+- No network requests, and agy is never started by the plugin.
 
 ## Limits
 
@@ -30,34 +99,31 @@ Orca plugin worker → watches the folder → status bar item "AG 5h 39% · 7d 5
 - A window whose reset time has passed shows as reset (0%), since quota only refills.
 - agy keeps one login per machine; each account's card is its last reading.
 
-## Install
-
-1. Point agy's status line at the wrapper (back up the settings first):
-
-   ```sh
-   cp -p ~/.gemini/antigravity-cli/settings.json ~/.gemini/antigravity-cli/settings.json.bak
-   # set statusLine.command to the absolute path of agy/statusline-mirror.sh
-   ```
-
-   The wrapper hands off to `~/.gemini/antigravity-cli/statusline.sh`; set
-   `AGY_QUOTA_MIRROR_NEXT` to use another one. It writes to
-   `~/.gemini/antigravity-cli/quota-mirror/` (`AGY_QUOTA_MIRROR_DIR`). It needs `jq`.
-   New agy sessions pick up the change.
-
-2. Load the plugin: `orca plugin dev load . --json`, then approve with the fingerprint it prints
-   (it runs a Node worker with your user's access, as every `trusted-worker` plugin does).
-
 ## Uninstall
 
-1. `orca plugin dev unload .`
-2. Restore `statusLine.command` to `~/.gemini/antigravity-cli/statusline.sh` (or the backup).
+1. Restore `statusLine.command` in `~/.gemini/antigravity-cli/settings.json` to your previous
+   command (or the `.bak` backup), or remove the wrapper path from the front of it.
+2. Uninstall the plugin in Orca (Settings → Plugins), or `orca plugin uninstall
+   yohangwak.agy-quota-mirror`. For a copy loaded from a folder: `orca plugin dev unload .`.
 3. Optionally delete `~/.gemini/antigravity-cli/quota-mirror/`.
 
 ## Develop
 
+The plugin key while dev-loaded from a folder is `local.agy-quota-mirror`.
+
 ```sh
-orca plugin test .       # src/quota.test.ts, src/worker.test.ts
-orca plugin check .      # renders the panel
+orca plugin dev load . --json      # approve with the fingerprint it prints
+npx tsc -p .                       # type check (needs typescript and @types/node)
+orca plugin test .                 # src/*.test.ts; the wrapper tests need bash and jq
+orca plugin check .                # renders the panel scenarios in src/panel.check.ts
+orca plugin validate .
 orca plugin shot local.agy-quota-mirror --panel quota --width 340 --json
 orca plugin shot local.agy-quota-mirror --status-bar --json
 ```
+
+The wrapper script is the string `WRAPPER_SCRIPT` in `src/wrapper.ts`; the worker writes it to disk,
+so edit it there. Set `AGY_QUOTA_MIRROR_DIR` to use another snapshot folder.
+
+## License
+
+MIT

@@ -3,7 +3,13 @@
   "id": "agy-quota-mirror",
   "name": "agy Quota Mirror",
   "version": "0.1.0",
-  "description": "Shows Antigravity (agy) quota in the status bar from what agy's own status line already receives. Never runs agy and makes no network request.",
+  "author": {
+    "name": "yohangwak",
+    "url": "https://github.com/yohangwak"
+  },
+  "repository": "https://github.com/yohangwak/orca-agy-quota-mirror",
+  "license": "MIT",
+  "description": "Shows Antigravity (agy) quota in Orca's status bar and a panel, mirrored from what agy already pipes to its status line command. Never runs agy and makes no network request.",
   "engines": {
     "orca": ">=1.4.248"
   },
@@ -14,7 +20,7 @@
     "panels": [
       {
         "id": "quota",
-        "title": "Antigravity 한도",
+        "title": "Antigravity quota",
         "icon": "gauge",
         "entry": "src/panel.tsx",
         "ui": "components"
@@ -23,7 +29,7 @@
     "commands": [
       {
         "id": "show",
-        "title": "agy 한도 보기"
+        "title": "Show agy quota"
       }
     ],
     "statusBarItems": [
@@ -31,7 +37,7 @@
         "id": "agy-quota",
         "text": "AG –",
         "icon": "gauge",
-        "tooltip": "Antigravity 한도",
+        "tooltip": "Antigravity quota",
         "command": "show"
       }
     ]
