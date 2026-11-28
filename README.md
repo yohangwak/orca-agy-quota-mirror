@@ -17,6 +17,8 @@ agy (terminal) -> status line JSON on stdin -> statusline-mirror.sh -> quota-mir
 Orca plugin worker -> watches the folder -> status bar item "AG 5h 39% · 7d 54%" + panel
 ```
 
+![Orca status bar showing agy quota](images/cover.png)
+
 ## What you see
 
 - **Status bar:** `AG 5h <used>% · 7d <used>%` for the pool your current agy model draws from
