@@ -59,9 +59,16 @@ export type QuotaView = {
 
 export type StatusBarView = {
   text: string
+  /** Always neutral: Orca's own usage meters leave status bar text uncoloured. */
   tone: Tone
+  /** `warning` from Orca's warning level (80% used), otherwise `gauge`. */
+  icon: 'gauge' | 'warning'
   tooltip: string
 }
+
+/** Orca's usage levels (usage-health-tone.ts): yellow from 80% used, red from 90%. */
+export const WARNING_PERCENT = 80
+export const URGENT_PERCENT = 90
 
 const POOLS: readonly { id: PoolId; label: string }[] = [
   { id: 'gemini', label: 'Gemini' },
@@ -69,8 +76,8 @@ const POOLS: readonly { id: PoolId; label: string }[] = [
 ]
 
 export function toneFor(usedPercent: number): Tone {
-  if (usedPercent >= 90) return 'danger'
-  if (usedPercent >= 70) return 'warning'
+  if (usedPercent >= URGENT_PERCENT) return 'danger'
+  if (usedPercent >= WARNING_PERCENT) return 'warning'
   return 'success'
 }
 
@@ -178,7 +185,7 @@ function shortWindow(prefix: string, window: WindowView | null): string | null {
 export function statusBarView(view: QuotaView, now: number): StatusBarView {
   const current = view.accounts[0]
   if (!current) {
-    return { text: 'AG –', tone: 'neutral', tooltip: summaryText(view, now) }
+    return { text: 'AG –', tone: 'neutral', icon: 'gauge', tooltip: summaryText(view, now) }
   }
   const pool = current.pools.find((candidate) => candidate.id === current.activePool) ?? current.pools[0]
   const parts = [shortWindow('5h', pool.fiveHour), shortWindow('7d', pool.weekly)].filter(Boolean)
@@ -187,7 +194,8 @@ export function statusBarView(view: QuotaView, now: number): StatusBarView {
     .reduce((max, window) => Math.max(max, window.usedPercent), 0)
   return {
     text: `AG ${parts.join(' · ')}`,
-    tone: toneFor(worst),
+    tone: 'neutral',
+    icon: worst >= WARNING_PERCENT ? 'warning' : 'gauge',
     tooltip: summaryText(view, now)
   }
 }

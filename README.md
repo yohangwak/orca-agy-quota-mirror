@@ -16,7 +16,7 @@ Orca plugin worker → watches the folder → status bar item "AG 5h 39% · 7d 5
 ## What you see
 
 - **Status bar:** `AG 5h <used>% · 7d <used>%` for the pool your current agy model draws from
-  (Gemini, or Claude · GPT). Green below 70%, amber from 70%, red from 90%. Hover for every
+  (Gemini, or Claude · GPT). Plain text like Orca's own usage meters, with a warning icon from 80% used. Hover for every
   account and pool; press it to show the same summary.
 - **Panel** (gauge icon in the right sidebar): one card per Google account agy has been signed in
   with, each with both pools' 5-hour and weekly bars and reset times.

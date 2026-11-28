@@ -48,7 +48,13 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
     view = quotaView(snapshots, now, problem)
     const bar = statusBarView(view, now)
     try {
-      await orca.host.call('statusBar.update', { id: STATUS_ITEM, text: bar.text, tone: bar.tone, tooltip: bar.tooltip })
+      await orca.host.call('statusBar.update', {
+        id: STATUS_ITEM,
+        text: bar.text,
+        tone: bar.tone,
+        icon: bar.icon,
+        tooltip: bar.tooltip
+      })
     } catch (error) {
       orca.log(`statusBar.update failed: ${String(error)}`)
     }

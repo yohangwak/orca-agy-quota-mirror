@@ -22,9 +22,11 @@ test('updates the status bar item and answers the status bar command', async () 
   })
   const host = mockHost()
   const worker = await mountWorker(main, { host })
-  const updates = host.callsOf('statusBar.update') as { text?: string; tone?: string }[]
+  const updates = host.callsOf('statusBar.update') as { text?: string; tone?: string; icon?: string }[]
   assert.equal(updates.at(-1)?.text, 'AG 5h 75%')
-  assert.equal(updates.at(-1)?.tone, 'warning')
+  // Orca's usage meters keep status bar text uncoloured, and 75% is below its 80% warning level.
+  assert.equal(updates.at(-1)?.tone, 'neutral')
+  assert.equal(updates.at(-1)?.icon, 'gauge')
   const summary = String(await worker.command('show'))
   assert.ok(summary.includes('a@example.com'))
   assert.ok(summary.includes('5시간 75%'))

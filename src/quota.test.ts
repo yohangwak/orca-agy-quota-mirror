@@ -1,6 +1,6 @@
 // `orca plugin test .` runs this in Node.
 import { assert, test } from 'orca/testing'
-import { quotaView, statusBarView, summaryText, windowView, type Snapshot } from './quota'
+import { quotaView, statusBarView, summaryText, toneFor, windowView, type Snapshot } from './quota'
 
 const NOW = Date.parse('2026-11-28T01:00:00Z')
 
@@ -41,7 +41,8 @@ test('a reset time that has passed shows the window as reset', () => {
 test('status bar shows the pool of the current model', () => {
   const bar = statusBarView(quotaView([real], NOW), NOW)
   assert.equal(bar.text, 'AG 5h 39% · 7d 54%')
-  assert.equal(bar.tone, 'success')
+  assert.equal(bar.tone, 'neutral')
+  assert.equal(bar.icon, 'gauge')
 })
 
 test('keeps the newest snapshot per account and lists accounts newest first', () => {
@@ -66,4 +67,18 @@ test('with nothing mirrored yet the summary says how to fill it', () => {
 test('ignores a malformed snapshot', () => {
   const view = quotaView([{ written_at: 'nope' }, { written_at: real.written_at, quota: {} }], NOW)
   assert.equal(view.accounts.length, 0)
+})
+
+test('from 80% used the status bar keeps its colour and shows a warning icon', () => {
+  const heavy: Snapshot = {
+    ...real,
+    quota: { ...real.quota, 'gemini-weekly': { remaining_fraction: 0.15, reset_time: '2026-12-03T07:18:00Z', reset_in_seconds: 1 } }
+  }
+  const bar = statusBarView(quotaView([heavy], NOW), NOW)
+  assert.equal(bar.text, 'AG 5h 39% · 7d 85%')
+  assert.equal(bar.tone, 'neutral')
+  assert.equal(bar.icon, 'warning')
+  assert.equal(toneFor(79), 'success')
+  assert.equal(toneFor(80), 'warning')
+  assert.equal(toneFor(90), 'danger')
 })
