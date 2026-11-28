@@ -1,0 +1,39 @@
+{
+  "manifestVersion": 2,
+  "id": "agy-quota-mirror",
+  "name": "agy Quota Mirror",
+  "version": "0.1.0",
+  "description": "Shows Antigravity (agy) quota in the status bar from what agy's own status line already receives. Never runs agy and makes no network request.",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "quota",
+        "title": "Antigravity 한도",
+        "icon": "gauge",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      {
+        "id": "show",
+        "title": "agy 한도 보기"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "agy-quota",
+        "text": "AG –",
+        "icon": "gauge",
+        "tooltip": "Antigravity 한도",
+        "command": "show"
+      }
+    ]
+  }
+}
