@@ -23,7 +23,8 @@ Orca plugin worker → watches the folder → status bar item "AG 5h 39% · 7d 5
 
 ## Limits
 
-- Values update only while agy runs in a terminal and draws its status line. Usage from the
+- Values update when agy starts or is used in a terminal. An idle agy left open does not refresh
+  its quota (observed 30 minutes, 2026-11-28), but quota only drops while you use it. Usage from the
   Antigravity app, other computers, or Orca's own Antigravity chat after that is not included,
   so every reading shows its age.
 - A window whose reset time has passed shows as reset (0%), since quota only refills.
