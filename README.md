@@ -1,7 +1,5 @@
 # Usage Meter for Antigravity (agy)
 
-Unofficial. This project is not affiliated with or endorsed by Google; Antigravity is a Google product.
-
 An Orca plugin that shows Antigravity (`agy`) CLI usage in Orca's status bar and in a
 right-sidebar panel.
 
@@ -131,3 +129,5 @@ so edit it there. `AGY_QUOTA_MIRROR_DIR` moves the snapshot folder for the wrapp
 ## License
 
 MIT
+
+This project is not affiliated with or endorsed by Google. Antigravity is a Google product.
