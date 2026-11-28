@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 export const WRAPPER_NAME = 'statusline-mirror.sh'
 
 export const WRAPPER_SCRIPT = `#!/bin/bash
-# agy statusLine wrapper installed by the Orca "agy Quota Mirror" plugin (needs jq).
+# agy statusLine wrapper installed by the Orca "Usage Meter for Antigravity (agy)" plugin (needs jq).
 #
 # agy pipes its status JSON (model, account email, plan, quota) to its statusLine command each
 # time it draws the status line. This copies the quota part to a local file per account, then

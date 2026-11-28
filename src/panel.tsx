@@ -88,7 +88,7 @@ export default function Panel() {
     return (
       <EmptyState
         icon="gauge"
-        title="No quota yet"
+        title="No usage yet"
         description={
           view.problem ??
           "Set agy's status line command (statusLine.command in ~/.gemini/antigravity-cli/settings.json) to the path below, then open agy in a terminal once. This plugin never runs agy and makes no network request."
@@ -100,7 +100,7 @@ export default function Panel() {
   }
   return (
     <Stack gap="md">
-      <Heading level={2}>Antigravity quota</Heading>
+      <Heading level={2}>Antigravity usage</Heading>
       {view.accounts.map((account) => (
         <Account account={account} now={now} />
       ))}

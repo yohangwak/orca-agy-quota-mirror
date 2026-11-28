@@ -1,15 +1,15 @@
 {
   "manifestVersion": 2,
   "id": "agy-quota-mirror",
-  "name": "agy Quota Mirror",
-  "version": "0.1.1",
+  "name": "Usage Meter for Antigravity (agy)",
+  "version": "0.1.2",
   "author": {
     "name": "yohangwak",
     "url": "https://github.com/yohangwak"
   },
   "repository": "https://github.com/yohangwak/orca-agy-quota-mirror",
   "license": "MIT",
-  "description": "Shows Antigravity (agy) quota in Orca's status bar and a panel, mirrored from what agy already pipes to its status line command. Never runs agy and makes no network request.",
+  "description": "Unofficial. Shows Antigravity (agy) usage in Orca's status bar and a panel, mirrored from what agy already pipes to its status line command. Never runs agy and makes no network request. Not affiliated with Google.",
   "engines": {
     "orca": ">=1.4.248"
   },
@@ -20,7 +20,7 @@
     "panels": [
       {
         "id": "quota",
-        "title": "Antigravity quota",
+        "title": "Antigravity usage",
         "icon": "gauge",
         "entry": "src/panel.tsx",
         "ui": "components"
@@ -29,7 +29,7 @@
     "commands": [
       {
         "id": "show",
-        "title": "Show agy quota"
+        "title": "Show agy usage"
       }
     ],
     "statusBarItems": [
@@ -37,13 +37,13 @@
         "id": "agy-quota",
         "text": "AG –",
         "icon": "gauge",
-        "tooltip": "Antigravity quota"
+        "tooltip": "Antigravity usage"
       }
     ]
   },
   "cover": {
     "path": "images/cover.png",
-    "alt": "Orca's status bar showing AG 5h 39% · 7d 54%, with the hover text listing both quota pools and reset times"
+    "alt": "Orca's status bar showing AG 5h 39% · 7d 54%, with the hover text listing both usage pools and reset times"
   },
   "screenshots": [
     {
@@ -53,12 +53,12 @@
     },
     {
       "path": "images/window.png",
-      "alt": "Orca window with the quota item in the bottom status bar",
+      "alt": "Orca window with the usage item in the bottom status bar",
       "caption": "The item sits in Orca's bottom status bar"
     },
     {
       "path": "images/panel.png",
-      "alt": "The Antigravity quota panel with 5-hour and weekly bars for both pools",
+      "alt": "The Antigravity usage panel with 5-hour and weekly bars for both pools",
       "caption": "Optional side panel with every account and pool"
     }
   ]

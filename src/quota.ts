@@ -175,7 +175,7 @@ function windowLine(window: WindowView | null, now: number): string {
 /** What to do when nothing has been mirrored yet. */
 export function emptyText(wrapperPath: string | null): string {
   const target = wrapperPath ? `to ${wrapperPath}` : 'to the wrapper script'
-  return `No quota yet. Set agy's status line command (statusLine.command in ~/.gemini/antigravity-cli/settings.json) ${target}, then open agy in a terminal once.`
+  return `No usage yet. Set agy's status line command (statusLine.command in ~/.gemini/antigravity-cli/settings.json) ${target}, then open agy in a terminal once.`
 }
 
 export function summaryText(view: QuotaView, now: number): string {
@@ -217,7 +217,7 @@ export function tooltipText(view: QuotaView, now: number): string {
   const current = view.accounts[0]
   let text: string
   if (!current) {
-    text = view.problem ?? 'No quota yet. Open the Antigravity quota panel for setup.'
+    text = view.problem ?? 'No usage yet. Open the Antigravity usage panel for setup.'
   } else {
     const active = current.pools.find((pool) => pool.id === current.activePool) ?? current.pools[0]
     const others = view.accounts.length - 1

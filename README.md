@@ -1,15 +1,17 @@
-# agy Quota Mirror
+# Usage Meter for Antigravity (agy)
 
-An Orca plugin that shows Antigravity (`agy`) CLI quota in Orca's status bar and in a
+Unofficial. This project is not affiliated with or endorsed by Google; Antigravity is a Google product.
+
+An Orca plugin that shows Antigravity (`agy`) CLI usage in Orca's status bar and in a
 right-sidebar panel.
 
 Orca 1.4.280 removed its built-in Antigravity usage meter. Upstream pull request
 [stablyai/orca#51483](https://github.com/stablyai/orca/pull/51483) proposes bringing it back the
 same way this plugin works. If it is merged, uninstall this plugin and use the built-in meter.
 
-It never runs `agy` and makes no network request. `agy` already receives its quota while you use
+It never runs `agy` and makes no network request. `agy` already receives its usage limits while you use
 it in a terminal and pipes it to its status line command. This plugin installs a small wrapper for
-that command, which copies the quota part to a local file; the plugin reads that file.
+that command, which copies the `quota` part to a local file; the plugin reads that file.
 
 ```
 agy (terminal) -> status line JSON on stdin -> statusline-mirror.sh -> quota-mirror/accounts/<email>.json
@@ -17,7 +19,7 @@ agy (terminal) -> status line JSON on stdin -> statusline-mirror.sh -> quota-mir
 Orca plugin worker -> watches the folder -> status bar item "AG 5h 39% · 7d 54%" + panel
 ```
 
-![Orca status bar showing agy quota](images/cover.png)
+![Orca status bar showing agy usage](images/cover.png)
 
 ## What you see
 
@@ -95,10 +97,10 @@ nothing is mirrored and the default footer falls back to `? for shortcuts`).
 ## Limits
 
 - Values update when agy starts or is used in a terminal. An idle agy left open does not refresh
-  its quota (observed 30 minutes, 2026-11-28), but quota only drops while you use it. Usage from the
+  its usage figures (observed 30 minutes, 2026-11-28), but usage only grows while you use it. Usage from the
   Antigravity app, other computers, or Orca's own Antigravity chat after that is not included,
   so every reading shows its age.
-- A window whose reset time has passed shows as reset (0%), since quota only refills.
+- A window whose reset time has passed shows as reset (0%), since a limit only refills.
 - agy keeps one login per machine; each account's card is its last reading.
 
 ## Uninstall
