@@ -21,19 +21,58 @@ Orca plugin worker -> watches the folder -> status bar item "AG 5h 39% · 7d 54%
 
 ## Can this get my Google account flagged?
 
-Google's terms and FAQ restrict third-party tools that access Antigravity, and apps that wrap
-`agy`. This plugin does neither:
+We found no statement from Google on whether it allows this kind of use, so the risk may not be
+zero. Here is what the plugin does, what Google says, and what is still unknown (checked on
+2026-11-29).
+
+### What the plugin does and doesn't do
 
 - It never starts `agy`, including `agy -p /usage`, which Orca's removed meter ran.
 - It never reads or uses your Google login or tokens.
 - It makes no network requests and sends no prompts.
+- It only copies the usage data, account email and plan that `agy` passes to its
+  [documented status line command](https://antigravity.google/docs/cli/statusline) while you use it.
+  The copy stays on your computer.
 
-It only copies the usage data `agy` passes to its
-[documented status line command](https://antigravity.google/docs/cli/statusline) while you use it.
+### What Google's documents say
 
-Google has not said whether it approves this use, so we can't promise zero risk. Other tools you
-use with agy are not covered by this. See Google's [terms](https://antigravity.google/terms) and
-[FAQ](https://antigravity.google/docs/faq).
+- **[Terms](https://antigravity.google/terms):** "Using third party software, tools, or services to
+  access the Service (e.g. using OpenClaw with Antigravity OAuth) is a breach of this Agreement."
+  It may be grounds for suspension or termination. The terms also list "using the Service in
+  connection with products not provided by us" as something you must not do. That wording is broad.
+- **[FAQ](https://antigravity.google/docs/faq):** "Wrapping agy inside third-party coding agents or
+  applications, or automating account rotation, is not supported under consumer plans."
+- **[Status line docs](https://antigravity.google/docs/cli/statusline):** the CLI "runs your
+  command" and "pipes the session state as JSON to its stdin". The documented fields include
+  `quota`, `email` and `plan_tier`.
+
+Our reading is that copying what `agy` hands to your own status line command doesn't access the
+service or wrap `agy`. Google hasn't confirmed that reading.
+
+### How this compares with other ways to show usage
+
+The replies below are from Google's developer forum. They come from accounts that answer there
+regularly; we could not confirm that they work for Google.
+
+| Way to get usage | Forum reply | This plugin |
+| --- | --- | --- |
+| Running `agy -p /usage` from an app | [Not supported on consumer plans](https://discuss.ai.google.dev/t/203283), even for read-only commands | Doesn't do it |
+| Reading your OAuth token to call the quota endpoint | [Not permitted, can result in suspension](https://discuss.ai.google.dev/t/203779) | Doesn't do it |
+| Letting Codex or Claude Code delegate work to `agy` | [Not supported on consumer plans](https://discuss.ai.google.dev/t/200697), even if you approve each step | Doesn't do it |
+| Reading the status line data | [Asked on 2026-08-18, no reply](https://discuss.ai.google.dev/t/178823) | This is what it does |
+
+A [reply about suspensions](https://discuss.ai.google.dev/t/201416) names these triggers: connecting
+third-party software or OAuth bridges, wrapping `agy -p` or `agy acp` inside external agent
+harnesses, and automating account rotation. The suspended user in that thread also had a status
+line configured and thought it an unlikely cause; the actual cause isn't stated.
+
+### What we don't know
+
+- Whether Google approves of status line data being shown in another app.
+- How Google detects violations, so we can't rule out a mistaken flag.
+
+Other tools you use with `agy` are not covered by any of this. If your account matters more to you
+than a usage meter, check usage in the Antigravity app instead.
 
 ## What you see
 
