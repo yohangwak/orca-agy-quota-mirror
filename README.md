@@ -19,6 +19,22 @@ Orca plugin worker -> watches the folder -> status bar item "AG 5h 39% · 7d 54%
 
 ![Orca status bar showing agy usage](images/cover.png)
 
+## Can this get my Google account flagged?
+
+Google's terms and FAQ restrict third-party tools that access Antigravity, and apps that wrap
+`agy`. This plugin does neither:
+
+- It never starts `agy`, including `agy -p /usage`, which Orca's removed meter ran.
+- It never reads or uses your Google login or tokens.
+- It makes no network requests and sends no prompts.
+
+It only copies the usage data `agy` passes to its
+[documented status line command](https://antigravity.google/docs/cli/statusline) while you use it.
+
+Google has not said whether it approves this use, so we can't promise zero risk. Other tools you
+use with agy are not covered by this. See Google's [terms](https://antigravity.google/terms) and
+[FAQ](https://antigravity.google/docs/faq).
+
 ## What you see
 
 - **Status bar:** `AG 5h <used>% · 7d <used>%` for the pool your current agy model draws from
