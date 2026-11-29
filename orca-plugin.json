@@ -2,14 +2,14 @@
   "manifestVersion": 2,
   "id": "agy-quota-mirror",
   "name": "Usage Meter for Antigravity (agy)",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "author": {
     "name": "yohangwak",
     "url": "https://github.com/yohangwak"
   },
   "repository": "https://github.com/yohangwak/orca-agy-quota-mirror",
   "license": "MIT",
-  "description": "Shows Antigravity (agy) usage in Orca without running agy or using your Google login. It only reads what agy sends to its own documented status line. No network requests. Not affiliated with Google.",
+  "description": "Shows Antigravity (agy) usage in Orca without running agy or using your Google login. It only reads what agy sends to its own documented status line. No network requests. Not affiliated with Google. Worried about account flags? See the README.",
   "engines": {
     "orca": ">=1.4.248"
   },
